@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="format-detection" content="telephone=no">
+    <title>Рулетка блюд</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background: rgba(255, 255, 255, 0.92);
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            padding: 25px 20px;
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+        }
+
+        .app-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, #ff8a00, #da1b60);
+            border-radius: 6px 6px 0 0;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin: 15px 0 25px;
+            font-size: 1.8rem;
+            font-weight: 700;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .wheel-container {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            margin: 0 auto 25px;
+        }
+
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.3), inset 0 0 35px rgba(255, 255, 255, 0.8);
+            transition: transform 4s cubic-bezier(0.17, 0.67, 0.11, 0.99);
+            border: 3px solid #fff;
+            margin: 0 auto;
+        }
+
+        .sector {
+            position: absolute;
+            width: 50%;
+            height: 50%;
+            transform-origin: bottom right;
+            overflow: hidden;
+            clip-path: polygon(0 0, 100% 0, 100% 100%);
+        }
+
+        .sector-content {
+            position: absolute;
+            bottom: 35px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 110px;
+            text-align: center;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+            font-weight: 600;
+            font-size: 13px;
+            line-height: 1.3;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding: 2px 4px;
+            background-color: rgba(0, 0, 0, 0.35);
+            border-radius: 10px;
+            color: white;
+        }
+
+        .pointer {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 30px solid #e74c3c;
+            z-index: 10;
+            filter: drop-shadow(0 3px 4px rgba(0,0,0,0.3));
+        }
+
+        .pointer::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 20px;
+            background: #f1c40f;
+            border-radius: 50%;
+            border: 2px solid #d35400;
+        }
+
+        .buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .spin-button {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            color: white;
+            border: none;
+            padding: 14px;
+            font-size: 1.1rem;
+            border-radius: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .spin-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+            background: linear-gradient(45deg, #c0392b, #a93226);
+        }
+
+        .spin-button:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .close-button {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 1rem;
+            border-radius: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+            font-weight: 600;
+        }
+
+        .close-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.25);
+            background: linear-gradient(45deg, #2980b9, #1d6fa5);
+        }
+
+        #result {
+            min-height: 50px;
+            margin: 20px 0;
+            padding: 12px;
+            font-size: 1.7rem;
+            font-weight: bold;
+            color: #2c3e50;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 0 8px rgba(0,0,0,0.1);
+            transition: all 0.4s ease;
+            word-wrap: break-word;
+            hyphens: auto;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            opacity: 0;
+        }
+
+        .share-button {
+            background: linear-gradient(45deg, #2ecc71, #27ae60);
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 1rem;
+            border-radius: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+            font-weight: 600;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .share-button.show {
+            display: block;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(46, 204, 113, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0); }
+        }
+
+        .telegram-footer {
+            margin-top: 25px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        @media (max-height: 600px) {
+            .wheel-container {
+                width: 240px;
+                height: 240px;
+            }
+            
+            .sector-content {
+                bottom: 30px;
+                width: 90px;
+                font-size: 11px;
+            }
+            
+            .buttons {
+                gap: 10px;
+            }
+            
+            h1 {
+                font-size: 1.6rem;
+                margin-bottom: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <h1>🎉 Случайное блюдо для вас! 🎉</h1>
+        <div class="wheel-container">
+            <div class="wheel" id="wheel"></div>
+            <div class="pointer"></div>
+        </div>
+        <div id="result">Ваше блюдо появится здесь</div>
+        
+        <div class="buttons">
+            <button class="spin-button" id="spin-button">Крутить рулетку</button>
+            <button class="close-button" id="close-button">Закрыть</button>
+        </div>
+        
+        <button class="share-button" id="share-button">Поделиться результатом</button>
+        
+        <div class="telegram-footer">
+            Приложение работает только один раз за сессию
+        </div>
+    </div>
+
+    <script>
+        // Настройки рулетки
+        const dishes = [
+            'Пицца "Маргарита"', 
+            'Суши с лососем', 
+            'Стейк Рибай', 
+            'Паста Карбонара',
+            'Греческий салат',
+            'Чизкейк Нью-Йорк',
+            'Борщ по-украински',
+            'Тирамису'
+        ];
+        
+        // Генерация цветов для секторов
+        const colors = [
+            '#e74c3c', '#3498db', '#2ecc71', '#f1c40f', 
+            '#9b59b6', '#e67e22', '#1abc9c', '#d35400'
+        ];
+        
+        const wheel = document.getElementById('wheel');
+        const spinButton = document.getElementById('spin-button');
+        const closeButton = document.getElementById('close-button');
+        const shareButton = document.getElementById('share-button');
+        const resultEl = document.getElementById('result');
+        const totalSectors = dishes.length;
+        const sectorAngle = 360 / totalSectors;
+        let isSpinning = false;
+        
+        // Инициализация Telegram WebApp
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.ready();
+        
+        // Настройка темы в соответствии с Telegram
+        document.documentElement.style.setProperty('--tg-theme-bg-color', tg.themeParams.bg_color || '#ffffff');
+        document.documentElement.style.setProperty('--tg-theme-text-color', tg.themeParams.text_color || '#222222');
+        document.documentElement.style.setProperty('--tg-theme-button-color', tg.themeParams.button_color || '#3390ec');
+        document.documentElement.style.setProperty('--tg-theme-button-text-color', tg.themeParams.button_text_color || '#ffffff');
+        
+        // Создание секторов колеса
+        function createWheel() {
+            wheel.innerHTML = '';
+            
+            dishes.forEach((dish, index) => {
+                const sector = document.createElement('div');
+                sector.className = 'sector';
+                sector.style.transform = `rotate(${index * sectorAngle}deg)`;
+                sector.style.backgroundColor = colors[index % colors.length];
+                
+                const sectorContent = document.createElement('div');
+                sectorContent.className = 'sector-content';
+                sectorContent.textContent = dish;
+                
+                sector.appendChild(sectorContent);
+                wheel.appendChild(sector);
+            });
+        }
+        
+        // Проверка состояния рулетки
+        function checkSpunStatus() {
+            if (sessionStorage.getItem('rouletteSpun')) {
+                spinButton.disabled = true;
+                spinButton.textContent = 'Уже крутили!';
+                resultEl.textContent = sessionStorage.getItem('rouletteResult');
+                resultEl.style.color = '#27ae60';
+                shareButton.classList.add('show');
+                createConfetti();
+                return true;
+            }
+            return false;
+        }
+        
+        // Анимация конфетти
+        function createConfetti() {
+            const container = document.getElementById('app-container');
+            const confettiCount = 80;
+            
+            for (let i = 0; i < confettiCount; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                
+                const size = Math.random() * 8 + 3;
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const posX = Math.random() * 100;
+                const posY = Math.random() * 100;
+                
+                confetti.style.width = `${size}px`;
+                confetti.style.height = `${size}px`;
+                confetti.style.backgroundColor = color;
+                confetti.style.left = `${posX}%`;
+                confetti.style.top = `-${size}px`;
+                
+                container.appendChild(confetti);
+                
+                setTimeout(() => {
+                    confetti.style.transition = `all ${1 + Math.random() * 1.5}s ease`;
+                    confetti.style.opacity = '1';
+                    confetti.style.transform = `translate(${Math.random() * 200 - 100}px, ${Math.random() * 600 + 150}px) rotate(${Math.random() * 720}deg)`;
+                    
+                    setTimeout(() => {
+                        confetti.remove();
+                    }, 2000);
+                }, i * 20);
+            }
+        }
+        
+        // Вращение рулетки
+        function spinWheel() {
+            if (isSpinning) return;
+            
+            isSpinning = true;
+            spinButton.disabled = true;
+            resultEl.textContent = 'Вращаем...';
+            resultEl.style.color = '#3498db';
+            
+            // Генерация случайного угла
+            const spinCount = 5 + Math.floor(Math.random() * 5);
+            const extraRotation = Math.floor(Math.random() * 360);
+            const totalRotation = spinCount * 360 + extraRotation;
+            
+            wheel.style.transform = `rotate(${totalRotation}deg)`;
+            
+            setTimeout(() => {
+                const normalizedAngle = (360 - (totalRotation % 360) + 360) % 360;
+                const sectorIndex = Math.floor(normalizedAngle / sectorAngle) % totalSectors;
+                const prize = dishes[sectorIndex];
+                
+                resultEl.textContent = prize;
+                resultEl.style.color = '#2c3e50';
+                resultEl.style.transform = 'scale(1.05)';
+                
+                setTimeout(() => {
+                    resultEl.style.transform = 'scale(1)';
+                }, 300);
+                
+                // Сохранение результата
+                sessionStorage.setItem('rouletteSpun', 'true');
+                sessionStorage.setItem('rouletteResult', prize);
+                
+                // Показать кнопку для отправки результата
+                shareButton.classList.add('show');
+                
+                // Эффекты
+                createConfetti();
+                spinButton.disabled = true;
+                spinButton.textContent = 'Уже крутили!';
+                
+                isSpinning = false;
+                
+                // Вибрация
+                if (navigator.vibrate) {
+                    navigator.vibrate([50, 30, 50]);
+                }
+                
+            }, 4000);
+        }
+        
+        // Инициализация приложения
+        function initApp() {
+            createWheel();
+            const alreadySpun = checkSpunStatus();
+            
+            // Настройка кнопок
+            spinButton.addEventListener('click', spinWheel);
+            closeButton.addEventListener('click', () => {
+                tg.close();
+            });
+            
+            shareButton.addEventListener('click', () => {
+                const result = sessionStorage.getItem('rouletteResult');
+                if (result) {
+                    // Подготовка данных для отправки в чат
+                    const sendData = {
+                        type: 'share_result',
+                        result: result
+                    };
+                    
+                    // Копирование результата в буфер обмена
+                    navigator.clipboard.writeText(`🎉 Мне выпало блюдо: ${result}! Попробуй и ты: https://t.me/your_bot_username/app`);
+                    
+                    // Отправка данных в бота
+                    tg.sendData(JSON.stringify(sendData));
+                    
+                    // Уведомление пользователя
+                    tg.showAlert('Результат скопирован и отправлен в чат!', () => {
+                        tg.close();
+                    });
+                }
+            });
+        }
+        
+        // Запуск приложения после полной загрузки
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
